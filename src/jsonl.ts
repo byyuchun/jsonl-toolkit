@@ -107,6 +107,32 @@ export async function* filterJsonlLines(
   }
 }
 
+export async function* sliceJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  offset: number,
+  limit: number,
+): AsyncGenerator<string> {
+  if (!Number.isSafeInteger(offset) || offset < 0) {
+    throw new RangeError('slice offset must be a non-negative safe integer');
+  }
+  if (!Number.isSafeInteger(limit) || limit < 0) {
+    throw new RangeError('slice limit must be a non-negative safe integer');
+  }
+  if (limit === 0) return;
+
+  let skipped = 0;
+  let emitted = 0;
+  for await (const record of parseJsonlLines(lines)) {
+    if (skipped < offset) {
+      skipped += 1;
+      continue;
+    }
+    yield JSON.stringify(record.value);
+    emitted += 1;
+    if (emitted === limit) return;
+  }
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],

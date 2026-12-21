@@ -7,6 +7,7 @@ import {
   parseJsonlLines,
   parseJsonlText,
   selectJsonlLines,
+  sliceJsonlLines,
 } from '../src/jsonl.js';
 
 describe('parseJsonlText', () => {
@@ -128,5 +129,22 @@ describe('filterJsonlLines', () => {
     expect(parseJsonScalar('"Ada"')).toBe('Ada');
     expect(parseJsonScalar('false')).toBe(false);
     expect(() => parseJsonScalar('[1]')).toThrow('JSON scalar');
+  });
+});
+
+describe('sliceJsonlLines', () => {
+  it('skips records and emits a bounded window in source order', async () => {
+    const output = [];
+    for await (const line of sliceJsonlLines(['1', '2', '3', '4'], 1, 2)) output.push(line);
+    expect(output).toEqual(['2', '3']);
+  });
+
+  it('emits nothing for a zero limit and rejects invalid bounds', async () => {
+    const output = [];
+    for await (const line of sliceJsonlLines(['1'], 0, 0)) output.push(line);
+    expect(output).toEqual([]);
+    await expect(async () => {
+      for await (const line of sliceJsonlLines(['1'], -1, 1)) output.push(line);
+    }).rejects.toThrow('non-negative safe integer');
   });
 });
