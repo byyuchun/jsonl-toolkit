@@ -354,6 +354,37 @@ export async function* renameJsonlLines(
   }
 }
 
+function csvCell(value: string): string {
+  return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+function csvValue(value: unknown): string {
+  if (value === null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value);
+}
+
+export async function* csvJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  paths: readonly string[],
+): AsyncGenerator<string> {
+  if (paths.length === 0 || paths.some((path) => path.split('.').some((segment) => segment === ''))) {
+    throw new TypeError('csv requires one or more non-empty field paths');
+  }
+  yield paths.map(csvCell).join(',');
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'csv requires JSON object records');
+    }
+    const cells = paths.map((path) => {
+      const result = findPath(record.value, path);
+      return csvCell(result.found ? csvValue(result.value) : '');
+    });
+    yield cells.join(',');
+  }
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],

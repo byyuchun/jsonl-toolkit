@@ -1,5 +1,6 @@
 export {
   countJsonlLines,
+  csvJsonlLines,
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
