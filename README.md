@@ -106,6 +106,14 @@ jolt sort timestamp asc events.jsonl
 
 Sorting is stable, missing fields remain at the end in either direction, and all present keys must use the same JSON scalar type. The command buffers the full input before writing sorted records.
 
+Rename a top-level object key:
+
+```sh
+jolt rename oldName newName events.jsonl
+```
+
+Records without the source key pass through. If both source and destination keys exist, the command reports the record line rather than overwriting data.
+
 ## Development
 
 ```sh

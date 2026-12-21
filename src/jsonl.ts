@@ -330,6 +330,30 @@ export async function* sortJsonlLines(
   for (const entry of entries) yield JSON.stringify(entry.value);
 }
 
+export async function* renameJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  from: string,
+  to: string,
+): AsyncGenerator<string> {
+  if (from === '' || to === '') throw new TypeError('rename field names must not be empty');
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'rename requires JSON object records');
+    }
+    const object = record.value as Record<string, unknown>;
+    if (from === to || !Object.hasOwn(object, from)) {
+      yield JSON.stringify(object);
+      continue;
+    }
+    if (Object.hasOwn(object, to)) {
+      throw new JsonlParseError(record.line, `rename destination ${JSON.stringify(to)} already exists`);
+    }
+    const renamed: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(object)) renamed[key === from ? to : key] = value;
+    yield JSON.stringify(renamed);
+  }
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],

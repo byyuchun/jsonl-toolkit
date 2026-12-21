@@ -9,6 +9,7 @@ export {
   parseJsonScalar,
   parseJsonlLines,
   parseJsonlText,
+  renameJsonlLines,
   selectJsonlLines,
   sliceJsonlLines,
   sortJsonlLines,

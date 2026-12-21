@@ -10,6 +10,7 @@ import {
   parseJsonScalar,
   parseJsonlLines,
   parseJsonlText,
+  renameJsonlLines,
   selectJsonlLines,
   sliceJsonlLines,
   sortJsonlLines,
@@ -274,5 +275,22 @@ describe('sortJsonlLines', () => {
       const output = [];
       for await (const line of sortJsonlLines(['{"rank":1}', '{"rank":"2"}'], 'rank', 'asc')) output.push(line);
     }).rejects.toThrow('line 2: sort path has mixed types');
+  });
+});
+
+describe('renameJsonlLines', () => {
+  it('renames a top-level key and preserves records without the source key', async () => {
+    const output = [];
+    for await (const line of renameJsonlLines(['{"old":1,"keep":true}', '{"keep":false}'], 'old', 'new')) {
+      output.push(JSON.parse(line) as unknown);
+    }
+    expect(output).toEqual([{ new: 1, keep: true }, { keep: false }]);
+  });
+
+  it('rejects a destination key that already exists', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of renameJsonlLines(['{"old":1,"new":2}'], 'old', 'new')) output.push(line);
+    }).rejects.toThrow('line 1: rename destination');
   });
 });
