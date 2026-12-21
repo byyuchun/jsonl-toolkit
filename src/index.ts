@@ -3,6 +3,7 @@ export {
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
+  groupJsonlLines,
   JsonlParseError,
   omitJsonlLines,
   parseJsonScalar,
