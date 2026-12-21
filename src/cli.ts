@@ -12,6 +12,7 @@ import {
   parseJsonlLines,
   selectJsonlLines,
   sliceJsonlLines,
+  sortJsonlLines,
   uniqueJsonlLines,
 } from './jsonl.js';
 
@@ -22,6 +23,8 @@ export async function main(args: string[]): Promise<number> {
       ? secondArg
       : command === 'where'
         ? fourthArg
+        : command === 'sort'
+          ? thirdArg
         : command === 'slice'
           ? thirdArg
           : firstArg;
@@ -35,9 +38,10 @@ export async function main(args: string[]): Promise<number> {
     command !== 'omit' &&
     command !== 'unique' &&
     command !== 'group' &&
+    command !== 'sort' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -54,6 +58,14 @@ export async function main(args: string[]): Promise<number> {
   }
   if (command === 'group' && !firstArg) {
     process.stderr.write('Usage: jolt group <path> [file]\n');
+    return 2;
+  }
+  if (command === 'sort' && (!firstArg || !secondArg)) {
+    process.stderr.write('Usage: jolt sort <path> <asc|desc> [file]\n');
+    return 2;
+  }
+  if (command === 'sort' && secondArg !== 'asc' && secondArg !== 'desc') {
+    process.stderr.write('sort order must be asc or desc\n');
     return 2;
   }
   if (command === 'where' && (!firstArg || !secondArg || !thirdArg)) {
@@ -90,6 +102,10 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'group') {
       for await (const record of groupJsonlLines(lines, firstArg ?? '')) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'sort') {
+      for await (const record of sortJsonlLines(lines, firstArg ?? '', secondArg === 'desc' ? 'desc' : 'asc')) {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'where') {
