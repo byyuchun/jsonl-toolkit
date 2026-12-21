@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   countJsonlLines,
   filterJsonlLines,
+  flattenJsonlLines,
   formatJsonlLines,
   JsonlParseError,
   parseJsonScalar,
@@ -157,5 +158,31 @@ describe('countJsonlLines', () => {
 
   it('rejects malformed records rather than returning a partial count', async () => {
     await expect(countJsonlLines(['1', 'bad'])).rejects.toThrow('line 2:');
+  });
+});
+
+describe('flattenJsonlLines', () => {
+  it('flattens nested objects while keeping arrays and empty objects intact', async () => {
+    const output = [];
+    for await (const line of flattenJsonlLines([
+      '{"user":{"name":"Ada","meta":{}},"tags":["reader"]}',
+    ])) {
+      output.push(JSON.parse(line) as unknown);
+    }
+    expect(output).toEqual([{ 'user.name': 'Ada', 'user.meta': {}, tags: ['reader'] }]);
+  });
+
+  it('rejects records that would overwrite a flattened path', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of flattenJsonlLines(['{"a.b":1,"a":{"b":2}}'])) output.push(line);
+    }).rejects.toThrow('flatten path collision');
+  });
+
+  it('rejects non-object records', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of flattenJsonlLines(['[]'])) output.push(line);
+    }).rejects.toThrow('line 1: flatten requires JSON object records');
   });
 });
