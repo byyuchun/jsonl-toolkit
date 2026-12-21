@@ -50,6 +50,14 @@ jolt where status ne "archived" events.jsonl
 
 Comparison values use JSON scalar syntax, so string values need double quotes. Records with a missing path do not match either operator.
 
+Take a window from a large stream without buffering records:
+
+```sh
+jolt slice 100 25 events.jsonl
+```
+
+The first number is the count of records to skip, and the second is the maximum number of records to emit.
+
 ## Development
 
 ```sh
