@@ -58,6 +58,14 @@ jolt slice 100 25 events.jsonl
 
 The first number is the count of records to skip, and the second is the maximum number of records to emit.
 
+Count valid records while checking the whole stream:
+
+```sh
+jolt count events.jsonl
+```
+
+The command prints the number of non-empty JSONL records to stdout.
+
 ## Development
 
 ```sh
