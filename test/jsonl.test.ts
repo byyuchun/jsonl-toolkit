@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatJsonlLines, JsonlParseError, parseJsonlLines, parseJsonlText } from '../src/jsonl.js';
+import {
+  formatJsonlLines,
+  JsonlParseError,
+  parseJsonlLines,
+  parseJsonlText,
+  selectJsonlLines,
+} from '../src/jsonl.js';
 
 describe('parseJsonlText', () => {
   it('parses one JSON value per non-empty line', () => {
@@ -64,5 +70,32 @@ describe('formatJsonlLines', () => {
     const formatted = [];
     for await (const line of formatJsonlLines(['3', '1', '2'])) formatted.push(line);
     expect(formatted).toEqual(['3', '1', '2']);
+  });
+});
+
+describe('selectJsonlLines', () => {
+  it('projects top-level and dotted paths and omits missing values', async () => {
+    const selected = [];
+    for await (const line of selectJsonlLines(
+      ['{"id":7,"user":{"name":"Ada"}}', '{"id":8,"user":{}}'],
+      ['id', 'user.name', 'missing'],
+    )) {
+      selected.push(JSON.parse(line) as unknown);
+    }
+    expect(selected).toEqual([{ id: 7, 'user.name': 'Ada' }, { id: 8 }]);
+  });
+
+  it('reports when a record is not an object', async () => {
+    await expect(async () => {
+      const records = [];
+      for await (const line of selectJsonlLines(['null'], ['id'])) records.push(line);
+    }).rejects.toThrow('line 1: select requires JSON object records');
+  });
+
+  it('rejects empty and malformed paths before reading input', async () => {
+    await expect(async () => {
+      const records = [];
+      for await (const line of selectJsonlLines(['{}'], ['user..name'])) records.push(line);
+    }).rejects.toThrow('non-empty field paths');
   });
 });

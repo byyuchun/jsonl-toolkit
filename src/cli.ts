@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { formatJsonlLines, parseJsonlLines } from './jsonl.js';
+import { formatJsonlLines, parseJsonlLines, selectJsonlLines } from './jsonl.js';
 
 export async function main(args: string[]): Promise<number> {
-  const [command, inputPath] = args;
-  if (command !== 'validate' && command !== 'format') {
-    process.stderr.write('Usage: jolt <validate|format> [file]\n');
+  const [command, firstArg, secondArg] = args;
+  const inputPath = command === 'select' ? secondArg : firstArg;
+  if (command !== 'validate' && command !== 'format' && command !== 'select') {
+    process.stderr.write('Usage: jolt <validate|format|select> [fields] [file]\n');
+    return 2;
+  }
+  if (command === 'select' && !firstArg) {
+    process.stderr.write('Usage: jolt select <field[,field...]> [file]\n');
     return 2;
   }
 
@@ -15,6 +20,10 @@ export async function main(args: string[]): Promise<number> {
     const lines = createInterface({ input, crlfDelay: Infinity });
     if (command === 'format') {
       for await (const record of formatJsonlLines(lines)) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'select') {
+      for await (const record of selectJsonlLines(lines, firstArg?.split(',') ?? [])) {
         process.stdout.write(`${record}\n`);
       }
     } else {
