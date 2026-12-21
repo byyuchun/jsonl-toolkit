@@ -1,17 +1,31 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { formatJsonlLines, parseJsonlLines, selectJsonlLines } from './jsonl.js';
+import {
+  filterJsonlLines,
+  formatJsonlLines,
+  parseJsonScalar,
+  parseJsonlLines,
+  selectJsonlLines,
+} from './jsonl.js';
 
 export async function main(args: string[]): Promise<number> {
-  const [command, firstArg, secondArg] = args;
-  const inputPath = command === 'select' ? secondArg : firstArg;
-  if (command !== 'validate' && command !== 'format' && command !== 'select') {
-    process.stderr.write('Usage: jolt <validate|format|select> [fields] [file]\n');
+  const [command, firstArg, secondArg, thirdArg, fourthArg] = args;
+  const inputPath = command === 'select' ? secondArg : command === 'where' ? fourthArg : firstArg;
+  if (command !== 'validate' && command !== 'format' && command !== 'select' && command !== 'where') {
+    process.stderr.write('Usage: jolt <validate|format|select|where> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
     process.stderr.write('Usage: jolt select <field[,field...]> [file]\n');
+    return 2;
+  }
+  if (command === 'where' && (!firstArg || !secondArg || !thirdArg)) {
+    process.stderr.write('Usage: jolt where <path> <eq|ne> <json-scalar> [file]\n');
+    return 2;
+  }
+  if (command === 'where' && secondArg !== 'eq' && secondArg !== 'ne') {
+    process.stderr.write('where operator must be eq or ne\n');
     return 2;
   }
 
@@ -24,6 +38,16 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'select') {
       for await (const record of selectJsonlLines(lines, firstArg?.split(',') ?? [])) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'where') {
+      const expected = parseJsonScalar(thirdArg ?? '');
+      for await (const record of filterJsonlLines(
+        lines,
+        firstArg ?? '',
+        secondArg === 'ne' ? 'ne' : 'eq',
+        expected,
+      )) {
         process.stdout.write(`${record}\n`);
       }
     } else {
