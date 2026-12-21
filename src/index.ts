@@ -4,6 +4,7 @@ export {
   flattenJsonlLines,
   formatJsonlLines,
   JsonlParseError,
+  omitJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
   parseJsonlText,

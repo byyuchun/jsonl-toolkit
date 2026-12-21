@@ -6,6 +6,7 @@ import {
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
+  omitJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
   selectJsonlLines,
@@ -15,7 +16,7 @@ import {
 export async function main(args: string[]): Promise<number> {
   const [command, firstArg, secondArg, thirdArg, fourthArg] = args;
   const inputPath =
-    command === 'select'
+    command === 'select' || command === 'omit'
       ? secondArg
       : command === 'where'
         ? fourthArg
@@ -29,13 +30,18 @@ export async function main(args: string[]): Promise<number> {
     command !== 'where' &&
     command !== 'slice' &&
     command !== 'flatten' &&
+    command !== 'omit' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|where|slice|flatten|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
     process.stderr.write('Usage: jolt select <field[,field...]> [file]\n');
+    return 2;
+  }
+  if (command === 'omit' && !firstArg) {
+    process.stderr.write('Usage: jolt omit <field[,field...]> [file]\n');
     return 2;
   }
   if (command === 'where' && (!firstArg || !secondArg || !thirdArg)) {
@@ -60,6 +66,10 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'select') {
       for await (const record of selectJsonlLines(lines, firstArg?.split(',') ?? [])) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'omit') {
+      for await (const record of omitJsonlLines(lines, firstArg?.split(',') ?? [])) {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'where') {
