@@ -7,13 +7,27 @@ import {
   parseJsonScalar,
   parseJsonlLines,
   selectJsonlLines,
+  sliceJsonlLines,
 } from './jsonl.js';
 
 export async function main(args: string[]): Promise<number> {
   const [command, firstArg, secondArg, thirdArg, fourthArg] = args;
-  const inputPath = command === 'select' ? secondArg : command === 'where' ? fourthArg : firstArg;
-  if (command !== 'validate' && command !== 'format' && command !== 'select' && command !== 'where') {
-    process.stderr.write('Usage: jolt <validate|format|select|where> ...\n');
+  const inputPath =
+    command === 'select'
+      ? secondArg
+      : command === 'where'
+        ? fourthArg
+        : command === 'slice'
+          ? thirdArg
+          : firstArg;
+  if (
+    command !== 'validate' &&
+    command !== 'format' &&
+    command !== 'select' &&
+    command !== 'where' &&
+    command !== 'slice'
+  ) {
+    process.stderr.write('Usage: jolt <validate|format|select|where|slice> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -26,6 +40,10 @@ export async function main(args: string[]): Promise<number> {
   }
   if (command === 'where' && secondArg !== 'eq' && secondArg !== 'ne') {
     process.stderr.write('where operator must be eq or ne\n');
+    return 2;
+  }
+  if (command === 'slice' && (!firstArg || !secondArg)) {
+    process.stderr.write('Usage: jolt slice <offset> <limit> [file]\n');
     return 2;
   }
 
@@ -48,6 +66,12 @@ export async function main(args: string[]): Promise<number> {
         secondArg === 'ne' ? 'ne' : 'eq',
         expected,
       )) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'slice') {
+      const offset = Number(firstArg);
+      const limit = Number(secondArg);
+      for await (const record of sliceJsonlLines(lines, offset, limit)) {
         process.stdout.write(`${record}\n`);
       }
     } else {
