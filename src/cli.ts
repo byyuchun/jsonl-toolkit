@@ -11,12 +11,13 @@ import {
   parseJsonlLines,
   selectJsonlLines,
   sliceJsonlLines,
+  uniqueJsonlLines,
 } from './jsonl.js';
 
 export async function main(args: string[]): Promise<number> {
   const [command, firstArg, secondArg, thirdArg, fourthArg] = args;
   const inputPath =
-    command === 'select' || command === 'omit'
+    command === 'select' || command === 'omit' || command === 'unique'
       ? secondArg
       : command === 'where'
         ? fourthArg
@@ -31,9 +32,10 @@ export async function main(args: string[]): Promise<number> {
     command !== 'slice' &&
     command !== 'flatten' &&
     command !== 'omit' &&
+    command !== 'unique' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -42,6 +44,10 @@ export async function main(args: string[]): Promise<number> {
   }
   if (command === 'omit' && !firstArg) {
     process.stderr.write('Usage: jolt omit <field[,field...]> [file]\n');
+    return 2;
+  }
+  if (command === 'unique' && !firstArg) {
+    process.stderr.write('Usage: jolt unique <path> [file]\n');
     return 2;
   }
   if (command === 'where' && (!firstArg || !secondArg || !thirdArg)) {
@@ -70,6 +76,10 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'omit') {
       for await (const record of omitJsonlLines(lines, firstArg?.split(',') ?? [])) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'unique') {
+      for await (const record of uniqueJsonlLines(lines, firstArg ?? '')) {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'where') {
