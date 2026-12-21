@@ -82,6 +82,14 @@ jolt omit token,user.email events.jsonl
 
 Paths that do not exist are ignored. Dotted paths traverse objects only, so array elements are left intact.
 
+Keep only the first record for each scalar key:
+
+```sh
+jolt unique event.id events.jsonl
+```
+
+Records missing the key pass through unchanged. The command stores seen keys in memory, so memory use grows with the number of distinct keys.
+
 ## Development
 
 ```sh

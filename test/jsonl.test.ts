@@ -11,6 +11,7 @@ import {
   parseJsonlText,
   selectJsonlLines,
   sliceJsonlLines,
+  uniqueJsonlLines,
 } from '../src/jsonl.js';
 
 describe('parseJsonlText', () => {
@@ -205,5 +206,25 @@ describe('omitJsonlLines', () => {
       const output = [];
       for await (const line of omitJsonlLines(['[]'], ['id'])) output.push(line);
     }).rejects.toThrow('line 1: omit requires JSON object records');
+  });
+});
+
+describe('uniqueJsonlLines', () => {
+  it('keeps the first record for each scalar key and preserves missing keys', async () => {
+    const output = [];
+    for await (const line of uniqueJsonlLines(
+      ['{"id":1,"v":"first"}', '{"id":1,"v":"duplicate"}', '{"id":2}', '{}'],
+      'id',
+    )) {
+      output.push(JSON.parse(line) as unknown);
+    }
+    expect(output).toEqual([{ id: 1, v: 'first' }, { id: 2 }, {}]);
+  });
+
+  it('rejects object and array key values', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of uniqueJsonlLines(['{"id":[]}'], 'id')) output.push(line);
+    }).rejects.toThrow('line 1: unique path must resolve to a scalar value');
   });
 });
