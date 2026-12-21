@@ -41,6 +41,15 @@ jolt select id,user.name events.jsonl
 
 Missing paths are omitted from the output object. Each selected key keeps the path text as its output key.
 
+Filter records by an exact scalar value without evaluating expressions:
+
+```sh
+jolt where user.active eq true events.jsonl
+jolt where status ne "archived" events.jsonl
+```
+
+Comparison values use JSON scalar syntax, so string values need double quotes. Records with a missing path do not match either operator.
+
 ## Development
 
 ```sh
