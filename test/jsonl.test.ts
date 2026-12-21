@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterJsonlLines,
   formatJsonlLines,
   JsonlParseError,
+  parseJsonScalar,
   parseJsonlLines,
   parseJsonlText,
   selectJsonlLines,
@@ -97,5 +99,34 @@ describe('selectJsonlLines', () => {
       const records = [];
       for await (const line of selectJsonlLines(['{}'], ['user..name'])) records.push(line);
     }).rejects.toThrow('non-empty field paths');
+  });
+});
+
+describe('filterJsonlLines', () => {
+  it('matches exact JSON scalar values on dotted paths', async () => {
+    const filtered = [];
+    for await (const line of filterJsonlLines(
+      ['{"user":{"active":true}}', '{"user":{"active":false}}', '{"user":{}}'],
+      'user.active',
+      'eq',
+      true,
+    )) {
+      filtered.push(JSON.parse(line) as unknown);
+    }
+    expect(filtered).toEqual([{ user: { active: true } }]);
+  });
+
+  it('does not match missing fields for inequality', async () => {
+    const filtered = [];
+    for await (const line of filterJsonlLines(['{"score":1}', '{}'], 'score', 'ne', 1)) {
+      filtered.push(JSON.parse(line) as unknown);
+    }
+    expect(filtered).toEqual([]);
+  });
+
+  it('accepts JSON scalars and rejects arrays or objects', () => {
+    expect(parseJsonScalar('"Ada"')).toBe('Ada');
+    expect(parseJsonScalar('false')).toBe(false);
+    expect(() => parseJsonScalar('[1]')).toThrow('JSON scalar');
   });
 });
