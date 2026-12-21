@@ -10,6 +10,7 @@ import {
   omitJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
+  renameJsonlLines,
   selectJsonlLines,
   sliceJsonlLines,
   sortJsonlLines,
@@ -25,6 +26,8 @@ export async function main(args: string[]): Promise<number> {
         ? fourthArg
         : command === 'sort'
           ? thirdArg
+        : command === 'rename'
+          ? thirdArg
         : command === 'slice'
           ? thirdArg
           : firstArg;
@@ -39,9 +42,10 @@ export async function main(args: string[]): Promise<number> {
     command !== 'unique' &&
     command !== 'group' &&
     command !== 'sort' &&
+    command !== 'rename' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|rename|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -66,6 +70,10 @@ export async function main(args: string[]): Promise<number> {
   }
   if (command === 'sort' && secondArg !== 'asc' && secondArg !== 'desc') {
     process.stderr.write('sort order must be asc or desc\n');
+    return 2;
+  }
+  if (command === 'rename' && (!firstArg || !secondArg)) {
+    process.stderr.write('Usage: jolt rename <from> <to> [file]\n');
     return 2;
   }
   if (command === 'where' && (!firstArg || !secondArg || !thirdArg)) {
@@ -106,6 +114,10 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'sort') {
       for await (const record of sortJsonlLines(lines, firstArg ?? '', secondArg === 'desc' ? 'desc' : 'asc')) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'rename') {
+      for await (const record of renameJsonlLines(lines, firstArg ?? '', secondArg ?? '')) {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'where') {
