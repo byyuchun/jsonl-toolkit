@@ -90,6 +90,14 @@ jolt unique event.id events.jsonl
 
 Records missing the key pass through unchanged. The command stores seen keys in memory, so memory use grows with the number of distinct keys.
 
+Count records by a scalar field value:
+
+```sh
+jolt group event.type events.jsonl
+```
+
+Each output line contains a distinct `value` and its `count`, in first-seen order. Records without the field are skipped, and memory grows with the number of distinct values.
+
 ## Development
 
 ```sh

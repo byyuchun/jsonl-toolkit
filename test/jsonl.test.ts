@@ -4,6 +4,7 @@ import {
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
+  groupJsonlLines,
   JsonlParseError,
   omitJsonlLines,
   parseJsonScalar,
@@ -226,5 +227,25 @@ describe('uniqueJsonlLines', () => {
       const output = [];
       for await (const line of uniqueJsonlLines(['{"id":[]}'], 'id')) output.push(line);
     }).rejects.toThrow('line 1: unique path must resolve to a scalar value');
+  });
+});
+
+describe('groupJsonlLines', () => {
+  it('counts scalar keys in first-seen order and skips missing paths', async () => {
+    const output = [];
+    for await (const line of groupJsonlLines(
+      ['{"kind":"a"}', '{"kind":"b"}', '{"kind":"a"}', '{}'],
+      'kind',
+    )) {
+      output.push(JSON.parse(line) as unknown);
+    }
+    expect(output).toEqual([{ value: 'a', count: 2 }, { value: 'b', count: 1 }]);
+  });
+
+  it('rejects non-scalar group keys with line context', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of groupJsonlLines(['{"kind":{}}'], 'kind')) output.push(line);
+    }).rejects.toThrow('line 1: group path must resolve to a scalar value');
   });
 });
