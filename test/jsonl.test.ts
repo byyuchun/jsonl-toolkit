@@ -12,6 +12,7 @@ import {
   parseJsonlText,
   selectJsonlLines,
   sliceJsonlLines,
+  sortJsonlLines,
   uniqueJsonlLines,
 } from '../src/jsonl.js';
 
@@ -247,5 +248,31 @@ describe('groupJsonlLines', () => {
       const output = [];
       for await (const line of groupJsonlLines(['{"kind":{}}'], 'kind')) output.push(line);
     }).rejects.toThrow('line 1: group path must resolve to a scalar value');
+  });
+});
+
+describe('sortJsonlLines', () => {
+  it('sorts scalar keys stably and keeps missing keys last', async () => {
+    const output = [];
+    for await (const line of sortJsonlLines(
+      ['{"rank":2,"id":"b"}', '{"rank":1,"id":"a"}', '{"rank":2,"id":"c"}', '{"id":"missing"}'],
+      'rank',
+      'asc',
+    )) {
+      output.push(JSON.parse(line) as unknown);
+    }
+    expect(output).toEqual([
+      { rank: 1, id: 'a' },
+      { rank: 2, id: 'b' },
+      { rank: 2, id: 'c' },
+      { id: 'missing' },
+    ]);
+  });
+
+  it('rejects mixed scalar key types', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of sortJsonlLines(['{"rank":1}', '{"rank":"2"}'], 'rank', 'asc')) output.push(line);
+    }).rejects.toThrow('line 2: sort path has mixed types');
   });
 });

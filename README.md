@@ -98,6 +98,14 @@ jolt group event.type events.jsonl
 
 Each output line contains a distinct `value` and its `count`, in first-seen order. Records without the field are skipped, and memory grows with the number of distinct values.
 
+Sort records by a scalar field:
+
+```sh
+jolt sort timestamp asc events.jsonl
+```
+
+Sorting is stable, missing fields remain at the end in either direction, and all present keys must use the same JSON scalar type. The command buffers the full input before writing sorted records.
+
 ## Development
 
 ```sh
