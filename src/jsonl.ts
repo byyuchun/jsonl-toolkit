@@ -385,6 +385,14 @@ export async function* csvJsonlLines(
   }
 }
 
+export async function jsonlToJsonArray(
+  lines: AsyncIterable<string> | Iterable<string>,
+): Promise<string> {
+  const values: unknown[] = [];
+  for await (const record of parseJsonlLines(lines)) values.push(record.value);
+  return `${JSON.stringify(values, null, 2)}\n`;
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],
