@@ -245,6 +245,39 @@ export async function* uniqueJsonlLines(
   }
 }
 
+export async function* groupJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  path: string,
+): AsyncGenerator<string> {
+  if (path.split('.').some((segment) => segment === '')) {
+    throw new TypeError('group requires a non-empty field path');
+  }
+  const groups = new Map<string, { value: JsonScalar; count: number }>();
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'group requires JSON object records');
+    }
+    const result = findPath(record.value, path);
+    if (!result.found) continue;
+    if (
+      result.value !== null &&
+      typeof result.value !== 'string' &&
+      typeof result.value !== 'number' &&
+      typeof result.value !== 'boolean'
+    ) {
+      throw new JsonlParseError(record.line, 'group path must resolve to a scalar value');
+    }
+    const value = result.value;
+    const key = JSON.stringify([typeof value, value]);
+    if (key === undefined) throw new JsonlParseError(record.line, 'group path cannot be serialized');
+    const existing = groups.get(key);
+    if (existing) existing.count += 1;
+    else groups.set(key, { value, count: 1 });
+  }
+
+  for (const group of groups.values()) yield JSON.stringify(group);
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],
