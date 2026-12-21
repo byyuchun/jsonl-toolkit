@@ -67,6 +67,46 @@ function findPath(value: unknown, path: string): { found: boolean; value?: unkno
   return { found: true, value: current };
 }
 
+export type JsonScalar = string | number | boolean | null;
+export type ComparisonOperator = 'eq' | 'ne';
+
+export function parseJsonScalar(input: string): JsonScalar {
+  let value: unknown;
+  try {
+    value = JSON.parse(input) as unknown;
+  } catch {
+    throw new TypeError('comparison value must be a JSON scalar');
+  }
+  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  throw new TypeError('comparison value must be a JSON scalar');
+}
+
+export async function* filterJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  path: string,
+  operator: ComparisonOperator,
+  expected: JsonScalar,
+): AsyncGenerator<string> {
+  if (path.split('.').some((segment) => segment === '')) {
+    throw new TypeError('where requires a non-empty field path');
+  }
+  if (operator !== 'eq' && operator !== 'ne') {
+    throw new TypeError('where operator must be eq or ne');
+  }
+
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'where requires JSON object records');
+    }
+    const result = findPath(record.value, path);
+    if (!result.found) continue;
+    const equal = Object.is(result.value, expected);
+    if (operator === 'eq' ? equal : !equal) yield JSON.stringify(record.value);
+  }
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],
