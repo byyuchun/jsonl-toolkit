@@ -33,6 +33,14 @@ jolt format events.jsonl > compact.jsonl
 
 The formatter removes blank lines and insignificant JSON whitespace while preserving record order.
 
+Project fields from object records with comma-separated names. Nested values use dotted paths:
+
+```sh
+jolt select id,user.name events.jsonl
+```
+
+Missing paths are omitted from the output object. Each selected key keeps the path text as its output key.
+
 ## Development
 
 ```sh
