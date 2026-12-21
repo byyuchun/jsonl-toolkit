@@ -6,6 +6,7 @@ import {
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
+  groupJsonlLines,
   omitJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
@@ -33,9 +34,10 @@ export async function main(args: string[]): Promise<number> {
     command !== 'flatten' &&
     command !== 'omit' &&
     command !== 'unique' &&
+    command !== 'group' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -48,6 +50,10 @@ export async function main(args: string[]): Promise<number> {
   }
   if (command === 'unique' && !firstArg) {
     process.stderr.write('Usage: jolt unique <path> [file]\n');
+    return 2;
+  }
+  if (command === 'group' && !firstArg) {
+    process.stderr.write('Usage: jolt group <path> [file]\n');
     return 2;
   }
   if (command === 'where' && (!firstArg || !secondArg || !thirdArg)) {
@@ -80,6 +86,10 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'unique') {
       for await (const record of uniqueJsonlLines(lines, firstArg ?? '')) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'group') {
+      for await (const record of groupJsonlLines(lines, firstArg ?? '')) {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'where') {
