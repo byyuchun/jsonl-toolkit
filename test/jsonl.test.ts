@@ -5,6 +5,7 @@ import {
   flattenJsonlLines,
   formatJsonlLines,
   JsonlParseError,
+  omitJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
   parseJsonlText,
@@ -184,5 +185,25 @@ describe('flattenJsonlLines', () => {
       const output = [];
       for await (const line of flattenJsonlLines(['[]'])) output.push(line);
     }).rejects.toThrow('line 1: flatten requires JSON object records');
+  });
+});
+
+describe('omitJsonlLines', () => {
+  it('removes selected nested fields and leaves arrays intact', async () => {
+    const output = [];
+    for await (const line of omitJsonlLines(
+      ['{"id":1,"user":{"name":"Ada","age":3},"tags":["reader"]}'],
+      ['id', 'user.name', 'missing'],
+    )) {
+      output.push(JSON.parse(line) as unknown);
+    }
+    expect(output).toEqual([{ user: { age: 3 }, tags: ['reader'] }]);
+  });
+
+  it('reports when a record is not an object', async () => {
+    await expect(async () => {
+      const output = [];
+      for await (const line of omitJsonlLines(['[]'], ['id'])) output.push(line);
+    }).rejects.toThrow('line 1: omit requires JSON object records');
   });
 });

@@ -74,6 +74,14 @@ jolt flatten events.jsonl
 
 If two source paths flatten to the same dotted key, the command reports an error instead of overwriting a value.
 
+Remove top-level or nested object fields while preserving array contents:
+
+```sh
+jolt omit token,user.email events.jsonl
+```
+
+Paths that do not exist are ignored. Dotted paths traverse objects only, so array elements are left intact.
+
 ## Development
 
 ```sh
