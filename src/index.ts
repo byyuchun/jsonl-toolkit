@@ -11,7 +11,8 @@ export {
   parseJsonlText,
   selectJsonlLines,
   sliceJsonlLines,
+  sortJsonlLines,
   uniqueJsonlLines,
 } from './jsonl.js';
-export type { ComparisonOperator, JsonScalar } from './jsonl.js';
+export type { ComparisonOperator, JsonScalar, SortOrder } from './jsonl.js';
 export type { JsonlRecord } from './jsonl.js';

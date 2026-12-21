@@ -278,6 +278,58 @@ export async function* groupJsonlLines(
   for (const group of groups.values()) yield JSON.stringify(group);
 }
 
+export type SortOrder = 'asc' | 'desc';
+
+function compareScalar(left: JsonScalar, right: JsonScalar): number {
+  if (typeof left === 'number' && typeof right === 'number') return left - right;
+  if (typeof left === 'string' && typeof right === 'string') return left < right ? -1 : left > right ? 1 : 0;
+  if (typeof left === 'boolean' && typeof right === 'boolean') return Number(left) - Number(right);
+  return 0;
+}
+
+export async function* sortJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  path: string,
+  order: SortOrder,
+): AsyncGenerator<string> {
+  if (path.split('.').some((segment) => segment === '')) {
+    throw new TypeError('sort requires a non-empty field path');
+  }
+  if (order !== 'asc' && order !== 'desc') throw new TypeError('sort order must be asc or desc');
+
+  const entries: { line: number; value: unknown; index: number; hasKey: boolean; key: JsonScalar }[] = [];
+  let keyType: string | undefined;
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'sort requires JSON object records');
+    }
+    const result = findPath(record.value, path);
+    if (!result.found) {
+      entries.push({ line: record.line, value: record.value, index: entries.length, hasKey: false, key: null });
+      continue;
+    }
+    const key = result.value;
+    if (key !== null && typeof key !== 'string' && typeof key !== 'number' && typeof key !== 'boolean') {
+      throw new JsonlParseError(record.line, 'sort path must resolve to a scalar value');
+    }
+    const currentType = key === null ? 'null' : typeof key;
+    if (keyType !== undefined && keyType !== currentType) {
+      throw new JsonlParseError(record.line, `sort path has mixed types (${keyType} and ${currentType})`);
+    }
+    keyType = currentType;
+    entries.push({ line: record.line, value: record.value, index: entries.length, hasKey: true, key });
+  }
+
+  entries.sort((left, right) => {
+    if (left.hasKey !== right.hasKey) return left.hasKey ? -1 : 1;
+    if (!left.hasKey) return left.index - right.index;
+    const comparison = compareScalar(left.key, right.key);
+    const ordered = order === 'asc' ? comparison : -comparison;
+    return ordered || left.index - right.index;
+  });
+  for (const entry of entries) yield JSON.stringify(entry.value);
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],
