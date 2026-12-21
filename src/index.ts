@@ -1,6 +1,7 @@
 export {
   countJsonlLines,
   filterJsonlLines,
+  flattenJsonlLines,
   formatJsonlLines,
   JsonlParseError,
   parseJsonScalar,

@@ -143,6 +143,46 @@ export async function countJsonlLines(
   return count;
 }
 
+function flattenObject(value: Record<string, unknown>, line: number): Record<string, unknown> {
+  const flattened: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  const setValue = (path: string, entry: unknown): void => {
+    if (Object.hasOwn(flattened, path)) {
+      throw new JsonlParseError(line, `flatten path collision at ${JSON.stringify(path)}`);
+    }
+    flattened[path] = entry;
+  };
+
+  const visit = (prefix: string, entry: unknown): void => {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      setValue(prefix, entry);
+      return;
+    }
+
+    const fields = Object.entries(entry);
+    if (fields.length === 0) {
+      if (prefix !== '') setValue(prefix, entry);
+      return;
+    }
+    for (const [key, child] of fields) {
+      visit(prefix === '' ? key : `${prefix}.${key}`, child);
+    }
+  };
+
+  visit('', value);
+  return flattened;
+}
+
+export async function* flattenJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+): AsyncGenerator<string> {
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'flatten requires JSON object records');
+    }
+    yield JSON.stringify(flattenObject(record.value as Record<string, unknown>, record.line));
+  }
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],

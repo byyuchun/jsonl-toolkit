@@ -66,6 +66,14 @@ jolt count events.jsonl
 
 The command prints the number of non-empty JSONL records to stdout.
 
+Flatten nested object values into dotted keys while keeping arrays intact:
+
+```sh
+jolt flatten events.jsonl
+```
+
+If two source paths flatten to the same dotted key, the command reports an error instead of overwriting a value.
+
 ## Development
 
 ```sh

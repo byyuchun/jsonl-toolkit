@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline';
 import {
   countJsonlLines,
   filterJsonlLines,
+  flattenJsonlLines,
   formatJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
@@ -27,9 +28,10 @@ export async function main(args: string[]): Promise<number> {
     command !== 'select' &&
     command !== 'where' &&
     command !== 'slice' &&
+    command !== 'flatten' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|where|slice|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|where|slice|flatten|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -79,6 +81,10 @@ export async function main(args: string[]): Promise<number> {
     } else if (command === 'count') {
       const count = await countJsonlLines(lines);
       process.stdout.write(`${count}\n`);
+    } else if (command === 'flatten') {
+      for await (const record of flattenJsonlLines(lines)) {
+        process.stdout.write(`${record}\n`);
+      }
     } else {
       let count = 0;
       for await (const record of parseJsonlLines(lines)) {
