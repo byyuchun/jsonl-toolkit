@@ -114,6 +114,14 @@ jolt rename oldName newName events.jsonl
 
 Records without the source key pass through. If both source and destination keys exist, the command reports the record line rather than overwriting data.
 
+Export selected fields to CSV with a header row:
+
+```sh
+jolt csv id,user.name events.jsonl > events.csv
+```
+
+CSV quoting follows the standard doubled-quote rule. Missing and null values become empty cells; arrays and objects are written as compact JSON text.
+
 ## Development
 
 ```sh

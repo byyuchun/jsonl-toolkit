@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
 import {
   countJsonlLines,
+  csvJsonlLines,
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
@@ -20,7 +21,7 @@ import {
 export async function main(args: string[]): Promise<number> {
   const [command, firstArg, secondArg, thirdArg, fourthArg] = args;
   const inputPath =
-    command === 'select' || command === 'omit' || command === 'unique'
+    command === 'select' || command === 'omit' || command === 'unique' || command === 'csv'
       ? secondArg
       : command === 'where'
         ? fourthArg
@@ -43,13 +44,18 @@ export async function main(args: string[]): Promise<number> {
     command !== 'group' &&
     command !== 'sort' &&
     command !== 'rename' &&
+    command !== 'csv' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|rename|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|rename|csv|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
     process.stderr.write('Usage: jolt select <field[,field...]> [file]\n');
+    return 2;
+  }
+  if (command === 'csv' && !firstArg) {
+    process.stderr.write('Usage: jolt csv <field[,field...]> [file]\n');
     return 2;
   }
   if (command === 'omit' && !firstArg) {
@@ -118,6 +124,10 @@ export async function main(args: string[]): Promise<number> {
       }
     } else if (command === 'rename') {
       for await (const record of renameJsonlLines(lines, firstArg ?? '', secondArg ?? '')) {
+        process.stdout.write(`${record}\n`);
+      }
+    } else if (command === 'csv') {
+      for await (const record of csvJsonlLines(lines, firstArg?.split(',') ?? [])) {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'where') {

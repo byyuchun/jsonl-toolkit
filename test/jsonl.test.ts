@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   countJsonlLines,
+  csvJsonlLines,
   filterJsonlLines,
   flattenJsonlLines,
   formatJsonlLines,
@@ -292,5 +293,28 @@ describe('renameJsonlLines', () => {
       const output = [];
       for await (const line of renameJsonlLines(['{"old":1,"new":2}'], 'old', 'new')) output.push(line);
     }).rejects.toThrow('line 1: rename destination');
+  });
+});
+
+describe('csvJsonlLines', () => {
+  it('writes selected paths as escaped CSV cells', async () => {
+    const output = [];
+    for await (const line of csvJsonlLines(
+      [JSON.stringify({ user: { name: 'Ada, A.', active: true }, note: 'said "hi"' }), '{}'],
+      ['user.name', 'user.active', 'note', 'missing'],
+    )) {
+      output.push(line);
+    }
+    expect(output).toEqual([
+      'user.name,user.active,note,missing',
+      '"Ada, A.",true,"said ""hi""",',
+      ',,,',
+    ]);
+  });
+
+  it('keeps structured values as compact JSON text', async () => {
+    const output = [];
+    for await (const line of csvJsonlLines(['{"payload":{"id":1}}'], ['payload'])) output.push(line);
+    expect(output).toEqual(['payload', '"{""id"":1}"']);
   });
 });
