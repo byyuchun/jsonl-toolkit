@@ -8,6 +8,7 @@ import {
   flattenJsonlLines,
   formatJsonlLines,
   groupJsonlLines,
+  jsonlToJsonArray,
   omitJsonlLines,
   parseJsonScalar,
   parseJsonlLines,
@@ -45,9 +46,10 @@ export async function main(args: string[]): Promise<number> {
     command !== 'sort' &&
     command !== 'rename' &&
     command !== 'csv' &&
+    command !== 'to-json' &&
     command !== 'count'
   ) {
-    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|rename|csv|count> ...\n');
+    process.stderr.write('Usage: jolt <validate|format|select|omit|where|slice|flatten|unique|group|sort|rename|csv|to-json|count> ...\n');
     return 2;
   }
   if (command === 'select' && !firstArg) {
@@ -130,6 +132,8 @@ export async function main(args: string[]): Promise<number> {
       for await (const record of csvJsonlLines(lines, firstArg?.split(',') ?? [])) {
         process.stdout.write(`${record}\n`);
       }
+    } else if (command === 'to-json') {
+      process.stdout.write(await jsonlToJsonArray(lines));
     } else if (command === 'where') {
       const expected = parseJsonScalar(thirdArg ?? '');
       for await (const record of filterJsonlLines(

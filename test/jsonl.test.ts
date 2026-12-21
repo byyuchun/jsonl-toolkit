@@ -6,6 +6,7 @@ import {
   flattenJsonlLines,
   formatJsonlLines,
   groupJsonlLines,
+  jsonlToJsonArray,
   JsonlParseError,
   omitJsonlLines,
   parseJsonScalar,
@@ -316,5 +317,15 @@ describe('csvJsonlLines', () => {
     const output = [];
     for await (const line of csvJsonlLines(['{"payload":{"id":1}}'], ['payload'])) output.push(line);
     expect(output).toEqual(['payload', '"{""id"":1}"']);
+  });
+});
+
+describe('jsonlToJsonArray', () => {
+  it('converts records to a pretty JSON array in source order', async () => {
+    await expect(jsonlToJsonArray(['{"id":1}', '"two"', 'null'])).resolves.toBe('[\n  {\n    "id": 1\n  },\n  "two",\n  null\n]\n');
+  });
+
+  it('writes empty input as an empty array', async () => {
+    await expect(jsonlToJsonArray([])).resolves.toBe('[]\n');
   });
 });

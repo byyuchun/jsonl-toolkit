@@ -122,6 +122,14 @@ jolt csv id,user.name events.jsonl > events.csv
 
 CSV quoting follows the standard doubled-quote rule. Missing and null values become empty cells; arrays and objects are written as compact JSON text.
 
+Convert JSONL to a formatted JSON array:
+
+```sh
+jolt to-json events.jsonl > events.json
+```
+
+Record order is preserved. This command buffers all values in memory to produce a valid JSON array; empty input becomes `[]`.
+
 ## Development
 
 ```sh

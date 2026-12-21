@@ -5,6 +5,7 @@ export {
   flattenJsonlLines,
   formatJsonlLines,
   groupJsonlLines,
+  jsonlToJsonArray,
   JsonlParseError,
   omitJsonlLines,
   parseJsonScalar,
