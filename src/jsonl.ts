@@ -45,3 +45,13 @@ export async function* parseJsonlLines(
     if (record) yield record;
   }
 }
+
+export async function* formatJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+): AsyncGenerator<string> {
+  for await (const record of parseJsonlLines(lines)) {
+    const value = JSON.stringify(record.value);
+    if (value === undefined) throw new TypeError(`line ${record.line}: value cannot be serialized as JSON`);
+    yield value;
+  }
+}

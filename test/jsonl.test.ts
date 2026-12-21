@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JsonlParseError, parseJsonlLines, parseJsonlText } from '../src/jsonl.js';
+import { formatJsonlLines, JsonlParseError, parseJsonlLines, parseJsonlText } from '../src/jsonl.js';
 
 describe('parseJsonlText', () => {
   it('parses one JSON value per non-empty line', () => {
@@ -48,5 +48,21 @@ describe('parseJsonlText', () => {
       const records = [];
       for await (const record of parseJsonlLines(lines())) records.push(record);
     }).rejects.toThrow('line 2:');
+  });
+});
+
+describe('formatJsonlLines', () => {
+  it('writes compact one-record-per-line JSON and removes blank lines', async () => {
+    const formatted = [];
+    for await (const line of formatJsonlLines([' { "a" : 1 } ', '', '"two"', 'null'])) {
+      formatted.push(line);
+    }
+    expect(formatted).toEqual(['{"a":1}', '"two"', 'null']);
+  });
+
+  it('preserves input record order', async () => {
+    const formatted = [];
+    for await (const line of formatJsonlLines(['3', '1', '2'])) formatted.push(line);
+    expect(formatted).toEqual(['3', '1', '2']);
   });
 });

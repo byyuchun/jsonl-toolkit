@@ -25,6 +25,14 @@ cat events.jsonl | jolt validate
 The validator skips blank lines, accepts any valid JSON value per record, and reports the line number for malformed JSON.
 Input is read as a stream, so large files do not need to fit in memory.
 
+Normalize JSONL to compact, one-value-per-line output:
+
+```sh
+jolt format events.jsonl > compact.jsonl
+```
+
+The formatter removes blank lines and insignificant JSON whitespace while preserving record order.
+
 ## Development
 
 ```sh
