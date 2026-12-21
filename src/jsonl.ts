@@ -183,6 +183,39 @@ export async function* flattenJsonlLines(
   }
 }
 
+function deleteObjectPath(value: Record<string, unknown>, path: string): void {
+  const segments = path.split('.');
+  let parent: unknown = value;
+  for (const segment of segments.slice(0, -1)) {
+    if (typeof parent !== 'object' || parent === null || Array.isArray(parent) || !Object.hasOwn(parent, segment)) {
+      return;
+    }
+    parent = (parent as Record<string, unknown>)[segment];
+  }
+  const last = segments[segments.length - 1];
+  if (typeof parent === 'object' && parent !== null && !Array.isArray(parent) && last !== undefined) {
+    delete (parent as Record<string, unknown>)[last];
+  }
+}
+
+export async function* omitJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  paths: readonly string[],
+): AsyncGenerator<string> {
+  if (paths.length === 0 || paths.some((path) => path.split('.').some((segment) => segment === ''))) {
+    throw new TypeError('omit requires one or more non-empty field paths');
+  }
+
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'omit requires JSON object records');
+    }
+    const object = record.value as Record<string, unknown>;
+    for (const path of paths) deleteObjectPath(object, path);
+    yield JSON.stringify(object);
+  }
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],
