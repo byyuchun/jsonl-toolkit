@@ -23,7 +23,7 @@ export async function main(args: string[]): Promise<number> {
         process.stdout.write(`${record}\n`);
       }
     } else if (command === 'select') {
-      for await (const record of selectJsonlLines(lines, firstArg.split(','))) {
+      for await (const record of selectJsonlLines(lines, firstArg?.split(',') ?? [])) {
         process.stdout.write(`${record}\n`);
       }
     } else {
