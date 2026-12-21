@@ -55,3 +55,36 @@ export async function* formatJsonlLines(
     yield value;
   }
 }
+
+function findPath(value: unknown, path: string): { found: boolean; value?: unknown } {
+  let current: unknown = value;
+  for (const segment of path.split('.')) {
+    if (typeof current !== 'object' || current === null || !Object.hasOwn(current, segment)) {
+      return { found: false };
+    }
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return { found: true, value: current };
+}
+
+export async function* selectJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+  paths: readonly string[],
+): AsyncGenerator<string> {
+  if (paths.length === 0 || paths.some((path) => path.split('.').some((segment) => segment === ''))) {
+    throw new TypeError('select requires one or more non-empty field paths');
+  }
+
+  for await (const record of parseJsonlLines(lines)) {
+    if (typeof record.value !== 'object' || record.value === null || Array.isArray(record.value)) {
+      throw new JsonlParseError(record.line, 'select requires JSON object records');
+    }
+
+    const selected: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    for (const path of paths) {
+      const result = findPath(record.value, path);
+      if (result.found) selected[path] = result.value;
+    }
+    yield JSON.stringify(selected);
+  }
+}
