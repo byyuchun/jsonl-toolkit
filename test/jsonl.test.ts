@@ -45,9 +45,8 @@ describe('parseJsonlText', () => {
     }
 
     await expect(async () => {
-      for await (const _record of parseJsonlLines(lines())) {
-        // Consume the stream to trigger parsing.
-      }
+      const records = [];
+      for await (const record of parseJsonlLines(lines())) records.push(record);
     }).rejects.toThrow('line 2:');
   });
 });

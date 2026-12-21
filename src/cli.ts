@@ -14,7 +14,9 @@ export async function main(args: string[]): Promise<number> {
     const input = inputPath ? createReadStream(inputPath, { encoding: 'utf8' }) : process.stdin;
     const lines = createInterface({ input, crlfDelay: Infinity });
     let count = 0;
-    for await (const _record of parseJsonlLines(lines)) count += 1;
+    for await (const record of parseJsonlLines(lines)) {
+      if (record) count += 1;
+    }
     process.stdout.write(`Valid JSONL: ${count} record(s)\n`);
     return 0;
   } catch (error) {
