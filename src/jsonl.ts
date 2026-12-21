@@ -133,6 +133,16 @@ export async function* sliceJsonlLines(
   }
 }
 
+export async function countJsonlLines(
+  lines: AsyncIterable<string> | Iterable<string>,
+): Promise<number> {
+  let count = 0;
+  for await (const record of parseJsonlLines(lines)) {
+    if (record.value !== undefined) count += 1;
+  }
+  return count;
+}
+
 export async function* selectJsonlLines(
   lines: AsyncIterable<string> | Iterable<string>,
   paths: readonly string[],

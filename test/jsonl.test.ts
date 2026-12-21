@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countJsonlLines,
   filterJsonlLines,
   formatJsonlLines,
   JsonlParseError,
@@ -146,5 +147,15 @@ describe('sliceJsonlLines', () => {
     await expect(async () => {
       for await (const line of sliceJsonlLines(['1'], -1, 1)) output.push(line);
     }).rejects.toThrow('non-negative safe integer');
+  });
+});
+
+describe('countJsonlLines', () => {
+  it('counts JSONL records and ignores blank lines', async () => {
+    await expect(countJsonlLines(['{"id":1}', '', 'null', '  '])).resolves.toBe(2);
+  });
+
+  it('rejects malformed records rather than returning a partial count', async () => {
+    await expect(countJsonlLines(['1', 'bad'])).rejects.toThrow('line 2:');
   });
 });
